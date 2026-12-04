@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documentation — Cover Relay</title>
+  <meta name="description" content="How to use Cover Relay: sessions, cover upload, TTLs, limits, error handling, Discord RPC integration and Render deployment." />
+  <link rel="stylesheet" href="/static/vendor/m3e/m3e.css" />
+  <link rel="stylesheet" href="/static/css/site.css" />
+  <script>
+    (() => {
+      const saved = localStorage.getItem('cr-theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    })();
+  </script>
+</head>
+<body>
+  <header class="m3e-top-app-bar m3e-top-app-bar--medium-flexible" id="appbar">
+    <div class="m3e-top-app-bar__navigation">
+      <a class="m3e-icon-button" href="/" aria-label="Back to home">
+        <span class="m3e-icon" aria-hidden="true">home</span>
+      </a>
+    </div>
+    <div class="m3e-top-app-bar__headline" aria-hidden="true">
+      <p class="m3e-top-app-bar__title">Documentation</p>
+    </div>
+    <div class="m3e-top-app-bar__actions">
+      <a class="m3e-icon-button" href="/api/docs" aria-label="Swagger UI">
+        <span class="m3e-icon" aria-hidden="true">api</span>
+      </a>
+      <a class="m3e-icon-button" href="https://github.com/idkwhattowritehere-production/cover-hosting" target="_blank" rel="noopener" aria-label="GitHub repository">
+        <span class="m3e-icon" aria-hidden="true">code</span>
+      </a>
+      <button type="button" class="m3e-icon-button" id="theme-toggle" aria-label="Toggle light and dark theme">
+        <span class="m3e-icon" id="theme-icon" aria-hidden="true">dark_mode</span>
+      </button>
+    </div>
+    <div class="m3e-top-app-bar__expanded">
+      <div class="m3e-top-app-bar__headline">
+        <p class="m3e-top-app-bar__title">Documentation</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="m3e-layout cr-main cr-docs">
+    <section class="cr-hero cr-hero--docs">
+      <p class="cr-overline">Cover Relay API v1</p>
+      <h1 class="cr-display cr-display--docs">How to use the service</h1>
+      <p class="cr-lede">
+        Everything below runs against the live API. Try the playground tab &mdash; it talks to
+        the real endpoints right from this page.
+      </p>
+    </section>
+
+    <m3e-tabs class="cr-tabs" label="Documentation sections" selected="quickstart">
+      <m3e-tab value="quickstart" icon="rocket_launch">Quick start</m3e-tab>
+      <m3e-tab value="endpoints" icon="api">Endpoints</m3e-tab>
+      <m3e-tab value="limits" icon="speed">Limits</m3e-tab>
+      <m3e-tab value="playground" icon="play_arrow">Playground</m3e-tab>
+      <m3e-tab value="discord" icon="music_note">Discord RPC</m3e-tab>
+      <m3e-tab value="deploy" icon="bolt">Deploy</m3e-tab>
+
+      <m3e-tab-panel value="quickstart">
+        <h2 class="cr-headline">Quick start</h2>
+        <p class="cr-supporting">
+          A session identifies your RPC client. It owns its covers and can only manage them with
+          its bearer token, which is generated with a cryptographically secure random generator
+          and shown exactly once.
+        </p>
+        <ol class="cr-steps-list">
+          <li>Create a session and store the token.</li>
+          <li>Upload a cover for each track change; put the returned URL into your presence.</li>
+          <li>Heartbeat at least once a minute, and delete the session when you exit.</li>
+        </ol>
+
+        <div class="cr-code" data-code>
+          <div class="cr-code__bar">
+            <span class="cr-code__name">1. Create a session</span>
+            <button type="button" class="m3e-icon-button cr-copy" aria-label="Copy code">
+              <span class="m3e-icon" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+          <pre><code>curl -X POST https://your-service.onrender.com/api/sessions</code></pre>
+          <div class="cr-code__result">
+            <pre><code>{
+  "session_id": "JZfJB…",
+  "token": "xK9…",            &larr; keep this secret
+  "created_at": "2026-01-01T12:00:00Z",
+  "heartbeat_timeout_seconds": 120
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="cr-code" data-code>
+          <div class="cr-code__bar">
+            <span class="cr-code__name">2. Upload a cover (TTL is optional, default 300 s)</span>
+            <button type="button" class="m3e-icon-button cr-copy" aria-label="Copy code">
+              <span class="m3e-icon" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+          <pre><code>curl -X POST https://your-service.onrender.com/api/covers \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -F "file=@cover.png" \
+  -F "ttl=120"</code></pre>
+          <div class="cr-code__result">
+            <pre><code>{
+  "cover_id": "aDurGk78NbV9wkUFG7zS0w",
+  "url": "https://your-service.onrender.com/api/covers/aDurGk78NbV9wkUFG7zS0w",
+  "ttl_seconds": 120,
+  "expires_at": "2026-01-01T12:02:00Z",
+  "media_type": "image/png",
+  "width": 1000,
+  "height": 1000,
+  "size_bytes": 12345
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="cr-code" data-code>
+          <div class="cr-code__bar">
+            <span class="cr-code__name">3. Use the URL in Discord, then clean up</span>
+            <button type="button" class="m3e-icon-button cr-copy" aria-label="Copy code">
+              <span class="m3e-icon" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+          <pre><code># the URL is public — no auth needed
+curl -O https://your-service.onrender.com/api/covers/&lt;cover_id&gt;
+
+# heartbeat at least every 120 s
+curl -X POST https://your-service.onrender.com/api/sessions/heartbeat \
+  -H "Authorization: Bearer &lt;token&gt;"
+
+# when your client exits
+curl -X DELETE https://your-service.onrender.com/api/sessions \
+  -H "Authorization: Bearer &lt;token&gt;"</code></pre>
+        </div>
+
+        <div class="m3e-card m3e-card--filled cr-callout">
+          <span class="m3e-icon cr-callout__icon" aria-hidden="true">auto_awesome</span>
+          <p class="cr-callout__text">
+            Cover lifetime is fixed at upload time and cannot be extended. To keep art alive
+            longer, upload a new cover with a fresh TTL and update the URL in your presence.
+          </p>
+        </div>
+      </m3e-tab-panel>
+
+      <m3e-tab-panel value="endpoints">
+        <h2 class="cr-headline">Endpoints</h2>
+
+        <article class="cr-endpoint">
+          <h3 class="cr-endpoint__title"><span class="cr-method cr-method--post">POST</span> /api/sessions</h3>
+          <p class="cr-supporting">Creates a session. <code>201</code> with <code>session_id</code>, <code>token</code>, <code>created_at</code> and <code>heartbeat_timeout_seconds</code>.</p>
+        </article>
+
+        <article class="cr-endpoint">
+          <h3 class="cr-endpoint__title"><span class="cr-method cr-method--post">POST</span> /api/covers</h3>
+          <p class="cr-supporting">
+            Multipart upload: <code>file</code> (JPEG, PNG or WebP; the real format is verified
+            with Pillow) and optional <code>ttl</code> seconds, clamped server-side to 1&ndash;3600
+            (default 300). Requires the bearer token. Returns the public URL, the effective TTL
+            and the exact expiry time. A session can hold at most 2 live covers
+            (<code>409</code>) and may upload at most 10 per minute (<code>429</code>).
+          </p>
+        </article>
+
+        <article class="cr-endpoint">
+          <h3 class="cr-endpoint__title"><span class="cr-method cr-method--get">GET</span> /api/covers/{cover_id}</h3>
+          <p class="cr-supporting">
+            Returns the image bytes with the correct <code>Content-Type</code> and a
+            <code>Cache-Control</code> header derived from the remaining TTL. Public &mdash;
+            this is the URL you hand to Discord. <code>404</code> when missing or expired.
+          </p>
+        </article>
+
+        <article class="cr-endpoint">
+          <h3 class="cr-endpoint__title"><span class="cr-method cr-method--delete">DELETE</span> /api/covers/{cover_id}</h3>
+          <p class="cr-supporting">
+            Deletes a cover before its TTL. Only the owning session may delete it; any other
+            session receives <code>404</code>, so cover existence never leaks.
+          </p>
+        </article>
+
+        <article class="cr-endpoint">
+          <h3 class="cr-endpoint__title"><span class="cr-method cr-method--post">POST</span> /api/sessions/heartbeat</h3>
+          <p class="cr-supporting">
+            Refreshes the session's last-activity timestamp. Sessions idle for more than 120
+            seconds are considered inactive and are cleaned up together with all their covers.
+          </p>
+        </article>
+
+        <article class="cr-endpoint">
+          <h3 class="cr-endpoint__title"><span class="cr-method cr-method--delete">DELETE</span> /api/sessions</h3>
+          <p class="cr-supporting">Terminates the session and immediately deletes every cover it owns. <code>204</code>.</p>
+        </article>
+
+        <article class="cr-endpoint">
+          <h3 class="cr-endpoint__title"><span class="cr-method cr-method--get">GET</span> /health</h3>
+          <p class="cr-supporting">Returns <code>{"status":"ok", …}</code> with live session and cover counts. Used as the Render health check.</p>
+        </article>
+      </m3e-tab-panel>
+
+      <m3e-tab-panel value="limits">
+        <h2 class="cr-headline">Limits &amp; error handling</h2>
+        <p class="cr-supporting">
+          All limits are enforced server-side, no matter what the client sends. Tokens are never
+          logged, and clients are identified by bearer token, never by IP address.
+        </p>
+        <table class="cr-table">
+          <caption class="cr-visually-hidden">Service limits</caption>
+          <thead><tr><th scope="col">Parameter</th><th scope="col">Limit</th></tr></thead>
+          <tbody>
+            <tr><td>Max TTL</td><td>3600 s</td></tr>
+            <tr><td>Default TTL</td><td>300 s</td></tr>
+            <tr><td>Min TTL</td><td>1 s</td></tr>
+            <tr><td>Max image size</td><td>5 MB</td></tr>
+            <tr><td>Max resolution</td><td>2048&times;2048</td></tr>
+            <tr><td>Live covers per session</td><td>2</td></tr>
+            <tr><td>Uploads</td><td>10 / minute per session</td></tr>
+            <tr><td>Heartbeat timeout</td><td>120 s</td></tr>
+          </tbody>
+        </table>
+
+        <table class="cr-table">
+          <caption class="cr-visually-hidden">Error responses</caption>
+          <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>401</code></td><td>Missing or invalid bearer token</td></tr>
+            <tr><td><code>404</code></td><td>Cover not found, expired, or owned by another session</td></tr>
+            <tr><td><code>409</code></td><td>Session already holds 2 live covers</td></tr>
+            <tr><td><code>413</code></td><td>Image over 5 MB, above 2048&times;2048, or a decompression bomb</td></tr>
+            <tr><td><code>415</code></td><td>Corrupted or unsupported image format</td></tr>
+            <tr><td><code>422</code></td><td>Malformed request body or form field</td></tr>
+            <tr><td><code>429</code></td><td>More than 10 uploads per minute</td></tr>
+          </tbody>
+        </table>
+
+        <div class="cr-code" data-code>
+          <div class="cr-code__bar">
+            <span class="cr-code__name">Example error handling (Python)</span>
+            <button type="button" class="m3e-icon-button cr-copy" aria-label="Copy code">
+              <span class="m3e-icon" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+          <pre><code>resp = requests.post(url, headers=auth, files=files, data={"ttl": 60})
+if resp.status_code == 201:
+    cover_url = resp.json()["url"]
+elif resp.status_code == 409:
+    requests.delete(f"{API}/api/covers/{old_id}", headers=auth)
+elif resp.status_code == 429:
+    time.sleep(10)  # rate limited, retry shortly
+else:
+    print("Upload failed:", resp.json()["detail"])</code></pre>
+        </div>
+      </m3e-tab-panel>
+
+      <m3e-tab-panel value="playground">
+        <h2 class="cr-headline">Playground</h2>
+        <p class="cr-supporting">
+          This panel talks to the live API. Create a session, upload any image from your
+          machine, watch it expire and delete everything afterwards.
+        </p>
+        <m3e-linear-progress class="cr-progress" id="pg-progress" aria-label="Request in progress" hidden></m3e-linear-progress>
+
+        <div class="cr-playground">
+          <section class="cr-pg-step">
+            <h3 class="cr-pg-title"><span class="cr-step">1</span> Session</h3>
+            <div class="cr-pg-row">
+              <m3e-text-field id="pg-token" class="cr-pg-token" label="Session token" supporting-text="Created by step 1, used by steps 2 and 4" readonly></m3e-text-field>
+              <button type="button" class="m3e-button m3e-button--filled" id="pg-create">
+                <span class="m3e-icon" aria-hidden="true">bolt</span>Create session
+              </button>
+              <button type="button" class="m3e-button m3e-button--text" id="pg-terminate">
+                <span class="m3e-icon" aria-hidden="true">delete</span>Terminate
+              </button>
+            </div>
+          </section>
+
+          <section class="cr-pg-step">
+            <h3 class="cr-pg-title"><span class="cr-step">2</span> Upload a cover</h3>
+            <div class="cr-pg-row">
+              <button type="button" class="m3e-button m3e-button--tonal" id="pg-pick" disabled>
+                <span class="m3e-icon" aria-hidden="true">cloud_upload</span>Pick image&hellip;
+              </button>
+              <input type="file" id="pg-file" accept="image/jpeg,image/png,image/webp" class="cr-visually-hidden" />
+              <span class="cr-pg-filename" id="pg-filename">No file selected</span>
+            </div>
+            <div class="cr-pg-row cr-pg-row--slider">
+              <label class="cr-pg-slider-label" for="pg-ttl">TTL: <strong id="pg-ttl-value">300</strong> s</label>
+              <m3e-slider id="pg-ttl" min="1" max="3600" value="300" step="1" aria-label="Time to live in seconds"></m3e-slider>
+            </div>
+            <div class="cr-pg-row">
+              <button type="button" class="m3e-button m3e-button--filled" id="pg-upload" disabled>
+                <span class="m3e-icon" aria-hidden="true">cloud_upload</span>Upload
+              </button>
+              <button type="button" class="m3e-button m3e-button--outlined" id="pg-fetch" disabled>
+                <span class="m3e-icon" aria-hidden="true">cloud_download</span>Fetch cover
+              </button>
+            </div>
+          </section>
+
+          <section class="cr-pg-step">
+            <h3 class="cr-pg-title"><span class="cr-step">3</span> Result</h3>
+            <div class="m3e-card m3e-card--outlined cr-pg-result" id="pg-result" hidden>
+              <img class="cr-pg-preview" id="pg-preview" alt="Uploaded cover preview" />
+              <div class="cr-pg-meta">
+                <p class="cr-pg-url"><a class="cr-link" id="pg-url" target="_blank" rel="noopener"></a></p>
+                <p class="cr-supporting" id="pg-meta"></p>
+                <div class="cr-pg-actions">
+                  <button type="button" class="m3e-button m3e-button--text" id="pg-copy">
+                    <span class="m3e-icon" aria-hidden="true">content_copy</span>Copy URL
+                  </button>
+                  <button type="button" class="m3e-button m3e-button--text" id="pg-delete" disabled>
+                    <span class="m3e-icon" aria-hidden="true">delete</span>Delete cover
+                  </button>
+                </div>
+              </div>
+            </div>
+            <p class="cr-supporting" id="pg-empty">Nothing uploaded yet.</p>
+          </section>
+        </div>
+
+        <div class="cr-code" data-code>
+          <div class="cr-code__bar">
+            <span class="cr-code__name">Last response</span>
+            <button type="button" class="m3e-icon-button cr-copy" aria-label="Copy code">
+              <span class="m3e-icon" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+          <pre id="pg-json"><code>—</code></pre>
+        </div>
+      </m3e-tab-panel>
+
+      <m3e-tab-panel value="discord">
+        <h2 class="cr-headline">Discord RPC integration</h2>
+        <p class="cr-supporting">
+          A minimal Python client using <code>pypresence</code> and <code>requests</code>.
+          Create the token once at startup, upload art on every track change and heartbeat
+          while running.
+        </p>
+        <div class="cr-code" data-code>
+          <div class="cr-code__bar">
+            <span class="cr-code__name">rpc_client.py</span>
+            <button type="button" class="m3e-icon-button cr-copy" aria-label="Copy code">
+              <span class="m3e-icon" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+          <pre><code>import mimetypes
+import os
+import time
+
+import requests
+from pypresence import Presence
+
+API = "https://your-service.onrender.com"
+AUTH = {"Authorization": f"Bearer {os.environ['COVER_RELAY_TOKEN']}"}
+
+
+def get_cover_url(art_path: str, ttl: int = 120) -&gt; str | None:
+    """Upload the current track's art and return a public URL."""
+    mime = mimetypes.guess_type(art_path)[0] or "image/png"
+    with open(art_path, "rb") as f:
+        resp = requests.post(
+            f"{API}/api/covers",
+            headers=AUTH,
+            files={"file": (os.path.basename(art_path), f, mime)},
+            data={"ttl": ttl},
+            timeout=10,
+        )
+    return resp.json()["url"] if resp.status_code == 201 else None
+
+
+def main() -&gt; None:
+    rpc = Presence(os.environ["DISCORD_APP_ID"])
+    rpc.connect()
+
+    last_beat, current, cover_url = 0.0, None, None
+    while True:
+        track = poll_current_track()          # your player integration
+
+        if track != current:                  # track changed -&gt; new cover
+            current = track
+            art_path = extract_album_art(track)
+            cover_url = get_cover_url(art_path) if art_path else None
+
+        now = time.time()
+        if now - last_beat &gt; 60:              # stay under the 120 s timeout
+            requests.post(f"{API}/api/sessions/heartbeat", headers=AUTH, timeout=10)
+            last_beat = now
+
+        rpc.update(
+            details=track.title,
+            state=track.artist,
+            large_image=cover_url,            # Discord fetches the URL itself
+            large_text=track.album,
+        )
+        time.sleep(15)
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+        </div>
+        <div class="m3e-card m3e-card--filled cr-callout">
+          <span class="m3e-icon cr-callout__icon" aria-hidden="true">warning</span>
+          <p class="cr-callout__text">
+            On Render's free tier the service sleeps after 15 minutes of inactivity and restarts
+            wipe all data. If Discord briefly shows a broken image after a cold start, simply
+            re-upload the cover and refresh the URL in your presence.
+          </p>
+        </div>
+      </m3e-tab-panel>
+
+      <m3e-tab-panel value="deploy">
+        <h2 class="cr-headline">Deploy to Render (free)</h2>
+        <p class="cr-supporting">
+          The repository ships a Blueprint, so the whole deployment is two clicks in the Render
+          dashboard: <strong>New &rarr; Blueprint</strong>, pick the repo, done.
+        </p>
+        <ul class="m3e-list cr-deploy-list">
+          <li class="m3e-list-item">
+            <span class="m3e-list-item__leading"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
+            <span class="m3e-list-item__content">
+              <span class="m3e-list-item__headline">Build command</span>
+              <span class="m3e-list-item__supporting cr-path">pip install -r requirements.txt</span>
+            </span>
+          </li>
+          <li class="m3e-list-item">
+            <span class="m3e-list-item__leading"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
+            <span class="m3e-list-item__content">
+              <span class="m3e-list-item__headline">Start command</span>
+              <span class="m3e-list-item__supporting cr-path">uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"</span>
+            </span>
+          </li>
+          <li class="m3e-list-item">
+            <span class="m3e-list-item__leading"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
+            <span class="m3e-list-item__content">
+              <span class="m3e-list-item__headline">Health check path</span>
+              <span class="m3e-list-item__supporting cr-path">/health</span>
+            </span>
+          </li>
+          <li class="m3e-list-item">
+            <span class="m3e-list-item__leading"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
+            <span class="m3e-list-item__content">
+              <span class="m3e-list-item__headline">Environment</span>
+              <span class="m3e-list-item__supporting">Optionally set <code>PUBLIC_BASE_URL</code> (e.g. <code>https://cover-relay.onrender.com</code>) so cover URLs use the canonical domain.</span>
+            </span>
+          </li>
+        </ul>
+        <div class="m3e-card m3e-card--filled cr-callout">
+          <span class="m3e-icon cr-callout__icon" aria-hidden="true">memory</span>
+          <p class="cr-callout__text">
+            RAM is not shared between instances: run exactly one free instance. Covers uploaded
+            to instance A are invisible to instance B, and every restart wipes all data &mdash;
+            by design, since covers are ephemeral.
+          </p>
+        </div>
+        <p class="cr-supporting">
+          The interactive OpenAPI schema lives at <a class="cr-link" href="/api/docs">/api/docs</a> (Swagger UI) and
+          <a class="cr-link" href="/redoc">/redoc</a>.
+        </p>
+      </m3e-tab-panel>
+    </m3e-tabs>
+  </main>
+
+  <footer class="cr-footer">
+    <hr class="m3e-divider" />
+    <div class="cr-footer__row">
+      <p class="cr-footer__text">
+        Cover Relay &mdash; open-source, MIT licensed.
+        Built with <a class="cr-link" href="https://m3e.kyralabs.dev" target="_blank" rel="noopener">M3 Expressive Web</a>.
+      </p>
+      <div class="cr-footer__links">
+        <a class="m3e-assist-chip m3e-assist-chip--elevated" href="/"><span class="m3e-assist-chip__label">Home</span></a>
+        <a class="m3e-assist-chip m3e-assist-chip--elevated" href="/api/docs"><span class="m3e-assist-chip__label">Swagger</span></a>
+        <a class="m3e-assist-chip m3e-assist-chip--elevated" href="https://github.com/idkwhattowritehere-production/cover-hosting" target="_blank" rel="noopener"><span class="m3e-assist-chip__label">GitHub</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <m3e-snackbar-host id="snackbars" aria-label="Notifications"></m3e-snackbar-host>
+  <m3e-dialog id="pg-dialog" headline="Raw response"></m3e-dialog>
+  <script type="module" src="/static/vendor/m3e/m3e-elements.js"></script>
+  <script src="/static/js/site.js"></script>
+  <script src="/static/js/playground.js"></script>
+</body>
+</html>

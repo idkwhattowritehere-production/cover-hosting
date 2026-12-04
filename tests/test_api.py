@@ -46,8 +46,20 @@ def test_health(client):
 
 
 def test_docs_available(client):
-    assert client.get("/docs").status_code == 200
-    assert client.get("/openapi.json").status_code == 200
+    assert client.get("/api/docs").status_code == 200
+    assert client.get("/api/openapi.json").status_code == 200
+
+
+def test_site_pages(client):
+    landing = client.get("/")
+    assert landing.status_code == 200
+    assert b"Cover Relay" in landing.content
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert b"Playground" in docs.content
+    assert client.get("/static/css/site.css").status_code == 200
+    assert client.get("/static/vendor/m3e/m3e.css").status_code == 200
+    assert client.get("/static/vendor/m3e/m3e-elements.js").status_code == 200
 
 
 def test_session_lifecycle(client):

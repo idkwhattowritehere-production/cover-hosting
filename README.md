@@ -13,9 +13,9 @@ Everything is stored **in RAM only** (no SQLite, no Redis, no files), so the ser
 - `POST /api/sessions/heartbeat` — keep the session alive
 - `DELETE /api/sessions` — terminate the session and delete all its covers
 - `GET /health` — health check for Render and monitoring
-- Swagger UI at [`/docs`](http://localhost:8000/docs), ReDoc at `/redoc`
+- A Material 3 Expressive landing page at `/` and a documentation page with a **live API playground** at `/docs`
+- Swagger UI at [`/api/docs`](http://localhost:8000/api/docs), ReDoc at `/redoc`
 - Background cleanup task (every 30 s): expired covers, covers of inactive sessions, and terminated session data
-- Interactive Swagger docs at `/docs`
 
 ## Limits (enforced server-side)
 
@@ -181,6 +181,23 @@ if __name__ == "__main__":
 ```
 
 Create the token once at startup (`POST /api/sessions`) and keep it in `COVER_RELAY_TOKEN`. Heartbeat regularly, and call `DELETE /api/sessions` when your client exits.
+
+## The website
+
+The service serves two static pages, styled entirely with [M3 Expressive Web](https://m3e.kyralabs.dev) (`@kyralabs/m3exp-web`) — Material 3 Expressive design tokens, CSS classes, web components, Google Sans Flex and a Material Symbols subset:
+
+- `/` — landing page describing the project, with a link to this GitHub repository
+- `/docs` — documentation: quick start, endpoint reference, limits, a live playground that calls the real API from the browser, a Discord RPC example and Render deployment instructions
+
+The prebuilt assets are vendored in `static/vendor/m3e/` (CSS bundle, web-components bundle, fonts, library license). To rebuild them after a library update:
+
+```bash
+npm install @kyralabs/m3exp-web @kyralabs/m3e-elements @kyralabs/m3e-tokens @kyralabs/m3e-icons esbuild
+npx esbuild site.css --bundle --minify --loader:.woff2=file --asset-names=fonts/[name]-[hash] --outdir=build --entry-names=m3e
+npx esbuild elements.js --bundle --minify --format=esm --outfile=build/m3e-elements.js
+npx m3e-icons subset --names home,cloud_upload,… --out build/icons.woff2 --css build/icons.css
+npx m3e-theme --seed "#B3266E" --variant expressive > build/theme.css
+```
 
 ## Error handling
 

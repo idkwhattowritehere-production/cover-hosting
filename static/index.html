@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cover Relay — temporary cover art hosting for Discord Rich Presence</title>
+  <meta name="description" content="A small open-source REST API for short-lived hosting of music track cover art. Upload a cover, give the URL to Discord RPC, and it disappears on its own when the TTL expires." />
+  <link rel="stylesheet" href="/static/vendor/m3e/m3e.css" />
+  <link rel="stylesheet" href="/static/css/site.css" />
+  <script>
+    (() => {
+      const saved = localStorage.getItem('cr-theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    })();
+  </script>
+</head>
+<body>
+  <header class="m3e-top-app-bar m3e-top-app-bar--medium-flexible" id="appbar">
+    <div class="m3e-top-app-bar__navigation">
+      <a class="m3e-icon-button cr-logo" href="/" aria-label="Cover Relay home">
+        <span class="m3e-icon" aria-hidden="true">music_note</span>
+      </a>
+    </div>
+    <div class="m3e-top-app-bar__headline" aria-hidden="true">
+      <p class="m3e-top-app-bar__title">Cover Relay</p>
+    </div>
+    <div class="m3e-top-app-bar__actions">
+      <a class="m3e-icon-button" href="/docs" aria-label="Documentation">
+        <span class="m3e-icon" aria-hidden="true">description</span>
+      </a>
+      <a class="m3e-icon-button" href="https://github.com/idkwhattowritehere-production/cover-hosting" target="_blank" rel="noopener" aria-label="GitHub repository">
+        <span class="m3e-icon" aria-hidden="true">code</span>
+      </a>
+      <button type="button" class="m3e-icon-button" id="theme-toggle" aria-label="Toggle light and dark theme">
+        <span class="m3e-icon" id="theme-icon" aria-hidden="true">dark_mode</span>
+      </button>
+    </div>
+    <div class="m3e-top-app-bar__expanded">
+      <div class="m3e-top-app-bar__headline">
+        <p class="m3e-top-app-bar__title">Cover Relay</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="m3e-layout cr-main">
+    <section class="cr-hero">
+      <div class="cr-hero__text">
+        <p class="cr-overline">Open-source &middot; MIT &middot; In-memory</p>
+        <h1 class="cr-display">Cover art for your Discord presence, relayed.</h1>
+        <p class="cr-lede">
+          Cover Relay is a tiny REST API for short-lived hosting of music track covers.
+          Upload the artwork of the currently playing track, hand the URL to your Discord RPC
+          client, and forget about it &mdash; every cover expires on its own.
+        </p>
+        <div class="cr-actions">
+          <a class="m3e-button m3e-button--filled m3e-button--size-l" href="/docs">
+            <span class="m3e-icon" aria-hidden="true">rocket_launch</span>Get started
+          </a>
+          <a class="m3e-button m3e-button--tonal m3e-button--size-l" href="/api/docs">
+            <span class="m3e-icon" aria-hidden="true">api</span>Swagger UI
+          </a>
+          <a class="m3e-button m3e-button--outlined m3e-button--size-l" href="https://github.com/idkwhattowritehere-production/cover-hosting" target="_blank" rel="noopener">
+            <span class="m3e-icon" aria-hidden="true">code</span>Source
+          </a>
+        </div>
+        <div class="m3e-chip-set cr-chips" role="list" aria-label="Key facts">
+          <span class="m3e-assist-chip" role="listitem"><span class="m3e-assist-chip__label">In-memory only</span></span>
+          <span class="m3e-assist-chip" role="listitem"><span class="m3e-assist-chip__label">TTL up to 1 hour</span></span>
+          <span class="m3e-assist-chip" role="listitem"><span class="m3e-assist-chip__label">JPEG &middot; PNG &middot; WebP</span></span>
+          <span class="m3e-assist-chip" role="listitem"><span class="m3e-assist-chip__label">5 MB &middot; 2048&times;2048</span></span>
+          <span class="m3e-assist-chip" role="listitem"><span class="m3e-assist-chip__label">Rate limited</span></span>
+        </div>
+      </div>
+      <div class="cr-hero__art" aria-hidden="true">
+        <div class="cr-hero__disc">
+          <span class="m3e-icon cr-hero__note">music_note</span>
+          <m3e-loading-indicator class="cr-hero__loader" aria-hidden="true"></m3e-loading-indicator>
+        </div>
+      </div>
+    </section>
+
+    <section class="cr-section" aria-labelledby="why-title">
+      <h2 class="cr-headline" id="why-title">Why Cover Relay</h2>
+      <div class="cr-grid">
+        <article class="m3e-card m3e-card--elevated cr-card">
+          <span class="m3e-icon cr-card__icon" aria-hidden="true">timer</span>
+          <h3 class="cr-card__title">Gone when it's gone</h3>
+          <p class="cr-card__supporting">
+            Every cover carries a TTL from 1 second to 1 hour. A background sweeper runs every
+            30 seconds, so expired art never lingers and RAM stays flat.
+          </p>
+        </article>
+        <article class="m3e-card m3e-card--elevated cr-card">
+          <span class="m3e-icon cr-card__icon" aria-hidden="true">memory</span>
+          <h3 class="cr-card__title">No database. At all.</h3>
+          <p class="cr-card__supporting">
+            Sessions and images live in process memory &mdash; no SQLite, no Redis, no files.
+            Restarts wipe everything by design, which fits free, ephemeral hosting perfectly.
+          </p>
+        </article>
+        <article class="m3e-card m3e-card--elevated cr-card">
+          <span class="m3e-icon cr-card__icon" aria-hidden="true">shield</span>
+          <h3 class="cr-card__title">Abuse-proof defaults</h3>
+          <p class="cr-card__supporting">
+            Pillow verifies the real image format, decompression bombs are rejected before
+            decoding, uploads are rate limited to 10 per minute and capped at 2 live covers
+            per session.
+          </p>
+        </article>
+        <article class="m3e-card m3e-card--elevated cr-card">
+          <span class="m3e-icon cr-card__icon" aria-hidden="true">lock</span>
+          <h3 class="cr-card__title">Tokens, not IP addresses</h3>
+          <p class="cr-card__supporting">
+            Every client gets a cryptographically random session token stored only as a SHA-256
+            hash. Only the owning session can delete its covers; tokens never appear in logs.
+          </p>
+        </article>
+        <article class="m3e-card m3e-card--elevated cr-card">
+          <span class="m3e-icon cr-card__icon" aria-hidden="true">bolt</span>
+          <h3 class="cr-card__title">Render-ready in two clicks</h3>
+          <p class="cr-card__supporting">
+            Ships a Blueprint (<code>render.yaml</code>), a <code>/health</code> endpoint and
+            <code>$PORT</code> handling. Deploy the free Web Service and you are done &mdash;
+            no Docker, no paid features.
+          </p>
+        </article>
+        <article class="m3e-card m3e-card--elevated cr-card">
+          <span class="m3e-icon cr-card__icon" aria-hidden="true">palette</span>
+          <h3 class="cr-card__title">Expressive by design</h3>
+          <p class="cr-card__supporting">
+            This site is built with <a href="https://m3e.kyralabs.dev" target="_blank" rel="noopener">M3 Expressive
+            Web</a> &mdash; spring motion, morphing shapes and the Material&nbsp;3 Expressive token system.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="cr-section" aria-labelledby="api-title">
+      <h2 class="cr-headline" id="api-title">The whole API</h2>
+      <p class="cr-supporting">Seven endpoints. That's the entire surface &mdash; everything else is automatic.</p>
+      <ul class="m3e-list cr-endpoints">
+        <li class="m3e-list-item m3e-list-item--interactive">
+          <span class="m3e-list-item__leading"><span class="cr-method cr-method--post">POST</span></span>
+          <span class="m3e-list-item__content">
+            <span class="m3e-list-item__headline cr-path">/api/sessions</span>
+            <span class="m3e-list-item__supporting">Create a session and receive a random API token.</span>
+          </span>
+          <span class="m3e-list-item__trailing"><span class="m3e-icon" aria-hidden="true">key</span></span>
+        </li>
+        <li class="m3e-list-item m3e-list-item--interactive">
+          <span class="m3e-list-item__leading"><span class="cr-method cr-method--post">POST</span></span>
+          <span class="m3e-list-item__content">
+            <span class="m3e-list-item__headline cr-path">/api/covers</span>
+            <span class="m3e-list-item__supporting">Upload a JPEG, PNG or WebP cover with a TTL; get a public HTTPS URL.</span>
+          </span>
+          <span class="m3e-list-item__trailing"><span class="m3e-icon" aria-hidden="true">cloud_upload</span></span>
+        </li>
+        <li class="m3e-list-item m3e-list-item--interactive">
+          <span class="m3e-list-item__leading"><span class="cr-method cr-method--get">GET</span></span>
+          <span class="m3e-list-item__content">
+            <span class="m3e-list-item__headline cr-path">/api/covers/{cover_id}</span>
+            <span class="m3e-list-item__supporting">Fetch the image &mdash; public, no auth, usable directly by Discord.</span>
+          </span>
+          <span class="m3e-list-item__trailing"><span class="m3e-icon" aria-hidden="true">image</span></span>
+        </li>
+        <li class="m3e-list-item m3e-list-item--interactive">
+          <span class="m3e-list-item__leading"><span class="cr-method cr-method--delete">DELETE</span></span>
+          <span class="m3e-list-item__content">
+            <span class="m3e-list-item__headline cr-path">/api/covers/{cover_id}</span>
+            <span class="m3e-list-item__supporting">Delete a cover early. Owner session only.</span>
+          </span>
+          <span class="m3e-list-item__trailing"><span class="m3e-icon" aria-hidden="true">delete</span></span>
+        </li>
+        <li class="m3e-list-item m3e-list-item--interactive">
+          <span class="m3e-list-item__leading"><span class="cr-method cr-method--post">POST</span></span>
+          <span class="m3e-list-item__content">
+            <span class="m3e-list-item__headline cr-path">/api/sessions/heartbeat</span>
+            <span class="m3e-list-item__supporting">Keep the session alive; idle sessions expire after 120 seconds.</span>
+          </span>
+          <span class="m3e-list-item__trailing"><span class="m3e-icon" aria-hidden="true">rotate_right</span></span>
+        </li>
+        <li class="m3e-list-item m3e-list-item--interactive">
+          <span class="m3e-list-item__leading"><span class="cr-method cr-method--delete">DELETE</span></span>
+          <span class="m3e-list-item__content">
+            <span class="m3e-list-item__headline cr-path">/api/sessions</span>
+            <span class="m3e-list-item__supporting">Terminate the session and delete every cover it owns.</span>
+          </span>
+          <span class="m3e-list-item__trailing"><span class="m3e-icon" aria-hidden="true">close</span></span>
+        </li>
+        <li class="m3e-list-item m3e-list-item--interactive">
+          <span class="m3e-list-item__leading"><span class="cr-method cr-method--get">GET</span></span>
+          <span class="m3e-list-item__content">
+            <span class="m3e-list-item__headline cr-path">/health</span>
+            <span class="m3e-list-item__supporting">Liveness probe for Render and monitoring.</span>
+          </span>
+          <span class="m3e-list-item__trailing"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="cr-section" aria-labelledby="how-title">
+      <h2 class="cr-headline" id="how-title">How it works</h2>
+      <div class="cr-grid cr-grid--three">
+        <article class="m3e-card m3e-card--outlined cr-card">
+          <span class="cr-step">1</span>
+          <h3 class="cr-card__title">Create a session</h3>
+          <p class="cr-card__supporting">
+            One <code>POST /api/sessions</code> when your RPC client starts. Keep the token
+            client-side &mdash; it is shown exactly once.
+          </p>
+        </article>
+        <article class="m3e-card m3e-card--outlined cr-card">
+          <span class="cr-step">2</span>
+          <h3 class="cr-card__title">Upload per track</h3>
+          <p class="cr-card__supporting">
+            On every track change, upload the artwork and put the returned URL into the
+            <code>large_image</code> field of your Discord presence. Heartbeat once a minute.
+          </p>
+        </article>
+        <article class="m3e-card m3e-card--outlined cr-card">
+          <span class="cr-step">3</span>
+          <h3 class="cr-card__title">Let it fade away</h3>
+          <p class="cr-card__supporting">
+            Covers expire on their own TTL. When your client exits, delete the session and
+            everything it uploaded disappears with it.
+          </p>
+        </article>
+      </div>
+      <div class="cr-cta">
+        <a class="m3e-extended-fab m3e-extended-fab--primary" href="/docs">
+          <span class="m3e-icon" aria-hidden="true">description</span>
+          <span class="m3e-extended-fab__label">Read the docs</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="cr-footer">
+    <hr class="m3e-divider" />
+    <div class="cr-footer__row">
+      <p class="cr-footer__text">
+        Cover Relay &mdash; open-source, MIT licensed.
+        Built with <a class="cr-link" href="https://m3e.kyralabs.dev" target="_blank" rel="noopener">M3 Expressive Web</a>.
+      </p>
+      <div class="cr-footer__links">
+        <a class="m3e-assist-chip m3e-assist-chip--elevated" href="/docs"><span class="m3e-assist-chip__label">Documentation</span></a>
+        <a class="m3e-assist-chip m3e-assist-chip--elevated" href="/api/docs"><span class="m3e-assist-chip__label">Swagger</span></a>
+        <a class="m3e-assist-chip m3e-assist-chip--elevated" href="https://github.com/idkwhattowritehere-production/cover-hosting" target="_blank" rel="noopener"><span class="m3e-assist-chip__label">GitHub</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <m3e-snackbar-host id="snackbars" aria-label="Notifications"></m3e-snackbar-host>
+  <script type="module" src="/static/vendor/m3e/m3e-elements.js"></script>
+  <script src="/static/js/site.js"></script>
+</body>
+</html>
