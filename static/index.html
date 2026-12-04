@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Cover Relay — temporary cover art hosting for Discord Rich Presence</title>
   <meta name="description" content="A small open-source REST API for short-lived hosting of music track cover art. Upload a cover, give the URL to Discord RPC, and it disappears on its own when the TTL expires." />
+  <link rel="icon" type="image/png" href="/static/og.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cover Relay" />
+  <meta property="og:title" content="Cover Relay — cover art for your Discord presence" />
+  <meta property="og:description" content="Upload the artwork of the currently playing track, hand the URL to your Discord RPC client, and it expires on its own. Open-source, in-memory, free to deploy on Render." />
+  <meta property="og:url" content="https://cover-hosting.onrender.com/" />
+  <meta property="og:image" content="https://cover-hosting.onrender.com/static/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Cover Relay — temporary cover art hosting for Discord Rich Presence" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cover Relay — cover art for your Discord presence" />
+  <meta name="twitter:description" content="Temporary cover art hosting for Discord RPC. Open-source, in-memory, free to deploy." />
+  <meta name="twitter:image" content="https://cover-hosting.onrender.com/static/og.png" />
+  <meta name="theme-color" content="#984167" />
   <link rel="stylesheet" href="/static/vendor/m3e/m3e.css" />
   <link rel="stylesheet" href="/static/css/site.css" />
   <script>
@@ -117,11 +132,11 @@
         </article>
         <article class="m3e-card m3e-card--elevated cr-card">
           <span class="m3e-icon cr-card__icon" aria-hidden="true">bolt</span>
-          <h3 class="cr-card__title">Render-ready in two clicks</h3>
+          <h3 class="cr-card__title">Render-ready out of the box</h3>
           <p class="cr-card__supporting">
-            Ships a Blueprint (<code>render.yaml</code>), a <code>/health</code> endpoint and
-            <code>$PORT</code> handling. Deploy the free Web Service and you are done &mdash;
-            no Docker, no paid features.
+            Deploys as a standard Render Web Service: a <code>/health</code> endpoint,
+            <code>$PORT</code> handling and <code>requirements.txt</code> are all set up.
+            No Docker, no paid features.
           </p>
         </article>
         <article class="m3e-card m3e-card--elevated cr-card">

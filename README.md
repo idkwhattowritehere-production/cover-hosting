@@ -61,15 +61,18 @@ python -m pytest tests -q
 
 ## Deploy to Render (free)
 
-The repo ships a [Blueprint](https://render.com/docs/blueprint-spec) (`render.yaml`), so deployment is two clicks:
+The service runs as a standard Render **Web Service** (no Docker, no Blueprint needed):
 
 1. Push this repository to GitHub.
-2. In the Render dashboard: **New → Blueprint**, select the repository.
-3. Render provisions a free Web Service:
-   - build: `pip install -r requirements.txt`
-   - start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"`
+2. In the Render dashboard: **New → Web Service**, connect the repository.
+3. Use these settings (the free plan works as-is):
+   - runtime: **Python 3**
+   - build command: `pip install -r requirements.txt`
+   - start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"`
    - health check path: `/health`
-4. Optionally set `PUBLIC_BASE_URL` (e.g. `https://cover-relay.onrender.com`) so returned cover URLs use the canonical domain instead of the forwarded request host.
+4. Optionally set `PUBLIC_BASE_URL` to `https://cover-hosting.onrender.com` so returned cover URLs always use the canonical domain instead of the forwarded request host.
+
+A live instance is running at **https://cover-hosting.onrender.com**.
 
 No Docker, no paid features. The service reads the `PORT` environment variable provided by Render automatically.
 
@@ -78,18 +81,18 @@ No Docker, no paid features. The service reads the `PORT` environment variable p
 Create a session:
 
 ```bash
-curl -X POST https://your-service.onrender.com/api/sessions
+curl -X POST https://cover-hosting.onrender.com/api/sessions
 # {"session_id":"...","token":"...","created_at":"...","heartbeat_timeout_seconds":120}
 ```
 
 Upload a cover (TTL is optional, clamped to 1–3600 s, default 300):
 
 ```bash
-curl -X POST https://your-service.onrender.com/api/covers \
+curl -X POST https://cover-hosting.onrender.com/api/covers \
   -H "Authorization: Bearer <token>" \
   -F "file=@cover.png" \
   -F "ttl=60"
-# {"cover_id":"...","url":"https://your-service.onrender.com/api/covers/<id>",
+# {"cover_id":"...","url":"https://cover-hosting.onrender.com/api/covers/<id>",
 #  "ttl_seconds":60,"expires_at":"...","media_type":"image/png",
 #  "width":1000,"height":1000,"size_bytes":12345}
 ```
@@ -97,21 +100,21 @@ curl -X POST https://your-service.onrender.com/api/covers \
 Fetch (no auth — this is the URL you pass to Discord RPC):
 
 ```bash
-curl -O https://your-service.onrender.com/api/covers/<cover_id>
+curl -O https://cover-hosting.onrender.com/api/covers/<cover_id>
 ```
 
 Keep the session alive (send at least every 120 s):
 
 ```bash
-curl -X POST https://your-service.onrender.com/api/sessions/heartbeat \
+curl -X POST https://cover-hosting.onrender.com/api/sessions/heartbeat \
   -H "Authorization: Bearer <token>"
 ```
 
 Delete a cover / terminate the session:
 
 ```bash
-curl -X DELETE https://your-service.onrender.com/api/covers/<cover_id> -H "Authorization: Bearer <token>"
-curl -X DELETE https://your-service.onrender.com/api/sessions -H "Authorization: Bearer <token>"
+curl -X DELETE https://cover-hosting.onrender.com/api/covers/<cover_id> -H "Authorization: Bearer <token>"
+curl -X DELETE https://cover-hosting.onrender.com/api/sessions -H "Authorization: Bearer <token>"
 ```
 
 ## Discord RPC integration (Python)
@@ -124,7 +127,7 @@ import time
 import requests
 from pypresence import Presence
 
-API = "https://your-service.onrender.com"  # your Render URL
+API = "https://cover-hosting.onrender.com"  # your Render URL
 
 
 def get_cover_url(track_art_path: str, ttl: int = 120) -> str | None:
@@ -243,7 +246,6 @@ app/
   storage.py   # thread-safe in-memory session/cover store
 main.py        # uvicorn entry point ($PORT aware)
 tests/         # API, limit, auth and cleanup tests
-render.yaml    # Render Blueprint (free web service)
 ```
 
 ## License

@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Documentation — Cover Relay</title>
   <meta name="description" content="How to use Cover Relay: sessions, cover upload, TTLs, limits, error handling, Discord RPC integration and Render deployment." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cover Relay" />
+  <meta property="og:title" content="Cover Relay documentation" />
+  <meta property="og:description" content="Sessions, cover upload, TTLs, limits, a live API playground, Discord RPC integration and Render deployment." />
+  <meta property="og:url" content="https://cover-hosting.onrender.com/docs" />
+  <meta property="og:image" content="https://cover-hosting.onrender.com/static/og.png" />
+  <meta name="theme-color" content="#984167" />
   <link rel="stylesheet" href="/static/vendor/m3e/m3e.css" />
   <link rel="stylesheet" href="/static/css/site.css" />
   <script>
@@ -80,7 +87,7 @@
               <span class="m3e-icon" aria-hidden="true">content_copy</span>
             </button>
           </div>
-          <pre><code>curl -X POST https://your-service.onrender.com/api/sessions</code></pre>
+          <pre><code>curl -X POST https://cover-hosting.onrender.com/api/sessions</code></pre>
           <div class="cr-code__result">
             <pre><code>{
   "session_id": "JZfJB…",
@@ -98,14 +105,14 @@
               <span class="m3e-icon" aria-hidden="true">content_copy</span>
             </button>
           </div>
-          <pre><code>curl -X POST https://your-service.onrender.com/api/covers \
+          <pre><code>curl -X POST https://cover-hosting.onrender.com/api/covers \
   -H "Authorization: Bearer &lt;token&gt;" \
   -F "file=@cover.png" \
   -F "ttl=120"</code></pre>
           <div class="cr-code__result">
             <pre><code>{
   "cover_id": "aDurGk78NbV9wkUFG7zS0w",
-  "url": "https://your-service.onrender.com/api/covers/aDurGk78NbV9wkUFG7zS0w",
+  "url": "https://cover-hosting.onrender.com/api/covers/aDurGk78NbV9wkUFG7zS0w",
   "ttl_seconds": 120,
   "expires_at": "2026-01-01T12:02:00Z",
   "media_type": "image/png",
@@ -124,14 +131,14 @@
             </button>
           </div>
           <pre><code># the URL is public — no auth needed
-curl -O https://your-service.onrender.com/api/covers/&lt;cover_id&gt;
+curl -O https://cover-hosting.onrender.com/api/covers/&lt;cover_id&gt;
 
 # heartbeat at least every 120 s
-curl -X POST https://your-service.onrender.com/api/sessions/heartbeat \
+curl -X POST https://cover-hosting.onrender.com/api/sessions/heartbeat \
   -H "Authorization: Bearer &lt;token&gt;"
 
 # when your client exits
-curl -X DELETE https://your-service.onrender.com/api/sessions \
+curl -X DELETE https://cover-hosting.onrender.com/api/sessions \
   -H "Authorization: Bearer &lt;token&gt;"</code></pre>
         </div>
 
@@ -351,7 +358,7 @@ import time
 import requests
 from pypresence import Presence
 
-API = "https://your-service.onrender.com"
+API = "https://cover-hosting.onrender.com"
 AUTH = {"Authorization": f"Bearer {os.environ['COVER_RELAY_TOKEN']}"}
 
 
@@ -412,10 +419,18 @@ if __name__ == "__main__":
       <m3e-tab-panel value="deploy">
         <h2 class="cr-headline">Deploy to Render (free)</h2>
         <p class="cr-supporting">
-          The repository ships a Blueprint, so the whole deployment is two clicks in the Render
-          dashboard: <strong>New &rarr; Blueprint</strong>, pick the repo, done.
+          Deploy it as a standard Render <strong>Web Service</strong> (no Docker, no Blueprint
+          needed): in the Render dashboard pick <strong>New &rarr; Web Service</strong>, connect
+          this repository and fill in the settings below. The free plan works as-is.
         </p>
         <ul class="m3e-list cr-deploy-list">
+          <li class="m3e-list-item">
+            <span class="m3e-list-item__leading"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
+            <span class="m3e-list-item__content">
+              <span class="m3e-list-item__headline">Runtime</span>
+              <span class="m3e-list-item__supporting">Python 3</span>
+            </span>
+          </li>
           <li class="m3e-list-item">
             <span class="m3e-list-item__leading"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
             <span class="m3e-list-item__content">
@@ -441,7 +456,7 @@ if __name__ == "__main__":
             <span class="m3e-list-item__leading"><span class="m3e-icon" aria-hidden="true">check_circle</span></span>
             <span class="m3e-list-item__content">
               <span class="m3e-list-item__headline">Environment</span>
-              <span class="m3e-list-item__supporting">Optionally set <code>PUBLIC_BASE_URL</code> (e.g. <code>https://cover-relay.onrender.com</code>) so cover URLs use the canonical domain.</span>
+              <span class="m3e-list-item__supporting">Optionally set <code>PUBLIC_BASE_URL</code> to <code>https://cover-hosting.onrender.com</code> so cover URLs always use the canonical domain.</span>
             </span>
           </li>
         </ul>
