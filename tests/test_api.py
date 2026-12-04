@@ -62,6 +62,27 @@ def test_site_pages(client):
     assert client.get("/static/vendor/m3e/m3e-elements.js").status_code == 200
 
 
+def test_json_docs_without_static_dir(tmp_path):
+    from fastapi import FastAPI
+
+    from app.site import register
+
+    bare = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    register(bare, static_dir=tmp_path)
+    with TestClient(bare) as bare_client:
+        root = bare_client.get("/")
+        assert root.status_code == 200
+        assert root.json()["service"] == "Cover Relay"
+        docs = bare_client.get("/docs")
+        assert docs.status_code == 200
+        body = docs.json()
+        assert body["service"] == "Cover Relay"
+        assert body["swagger_ui"] == "/api/docs"
+        paths = {e["path"] for e in body["endpoints"]}
+        assert "/api/covers" in paths
+        assert body["limits"]["max_ttl_seconds"] == 3600
+
+
 def test_session_lifecycle(client):
     body = create_session(client)
     assert body["token"]

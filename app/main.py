@@ -3,11 +3,9 @@
 import asyncio
 import contextlib
 from datetime import datetime, timezone
-from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, Response
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 from starlette.status import (
@@ -21,6 +19,7 @@ from starlette.status import (
 
 from .config import settings
 from .images import ImageError, process_image
+from .site import register as register_site
 from .storage import Session, store
 
 
@@ -66,18 +65,7 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-
-
-@app.get("/", include_in_schema=False)
-async def landing_page() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
-
-
-@app.get("/docs", include_in_schema=False)
-async def docs_page() -> FileResponse:
-    return FileResponse(STATIC_DIR / "docs.html")
+register_site(app)
 
 
 class SessionResponse(BaseModel):

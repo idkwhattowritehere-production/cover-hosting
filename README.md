@@ -13,8 +13,8 @@ Everything is stored **in RAM only** (no SQLite, no Redis, no files), so the ser
 - `POST /api/sessions/heartbeat` — keep the session alive
 - `DELETE /api/sessions` — terminate the session and delete all its covers
 - `GET /health` — health check for Render and monitoring
-- A Material 3 Expressive landing page at `/` and a documentation page with a **live API playground** at `/docs`
-- Swagger UI at [`/api/docs`](http://localhost:8000/api/docs), ReDoc at `/redoc`
+- A Material 3 Expressive landing page at `/` and a documentation page with a **live API playground** at `/docs` (optional — see [The website](#the-website))
+- Swagger UI at `/api/docs`, ReDoc at `/redoc`
 - Background cleanup task (every 30 s): expired covers, covers of inactive sessions, and terminated session data
 
 ## Limits (enforced server-side)
@@ -69,8 +69,7 @@ The service runs as a standard Render **Web Service** (no Docker, no Blueprint n
    - runtime: **Python 3**
    - build command: `pip install -r requirements.txt`
    - start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"`
-   - health check path: `/health`
-4. Optionally set `PUBLIC_BASE_URL` to `https://cover-hosting.onrender.com` so returned cover URLs always use the canonical domain instead of the forwarded request host.
+4. Optionally set `PUBLIC_BASE_URL` to the public URL Render generated for **your** deployment (something like `https://<your-service>.onrender.com`), so returned cover URLs always use the canonical domain instead of the forwarded request host.
 
 A live instance is running at **https://cover-hosting.onrender.com**.
 
@@ -192,6 +191,8 @@ The service serves two static pages, styled entirely with [M3 Expressive Web](ht
 - `/` — landing page describing the project, with a link to this GitHub repository
 - `/docs` — documentation: quick start, endpoint reference, limits, a live playground that calls the real API from the browser, a Discord RPC example and Render deployment instructions
 
+The site is **entirely optional**. It lives in the `static/` directory and is wired in by `app/site.py`: if `static/index.html` is present, `/` and `/docs` serve the pages; delete the `static/` directory (or just its HTML pages) and the API keeps working — `/` returns a short service description and `/docs` returns the API reference as plain JSON. Nothing else changes, so a bare rehost without the front-end is a one-line deletion.
+
 The prebuilt assets are vendored in `static/vendor/m3e/` (CSS bundle, web-components bundle, fonts, library license). To rebuild them after a library update:
 
 ```bash
@@ -243,7 +244,9 @@ app/
   config.py    # limits from environment variables
   images.py    # Pillow validation, decompression-bomb protection, re-encoding
   main.py      # FastAPI routes, auth, background cleanup
+  site.py      # optional front-end wiring (pages, or JSON docs when static/ is gone)
   storage.py   # thread-safe in-memory session/cover store
+static/        # optional website (landing, docs page, vendored M3E assets) — deletable
 main.py        # uvicorn entry point ($PORT aware)
 tests/         # API, limit, auth and cleanup tests
 ```
