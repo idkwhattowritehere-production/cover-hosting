@@ -281,12 +281,16 @@ async def delete_cover(
     return Response(status_code=204)
 
 
-@app.get(
+@app.api_route(
     "/health",
+    methods=["GET", "HEAD"],
     response_model=HealthResponse,
     tags=["health"],
     summary="Health check",
-    description="Liveness probe for Render and external monitoring.",
+    description=(
+        "Liveness probe for Render and external monitoring. Supports GET and "
+        "HEAD, so uptime checkers that ping with HEAD requests get a 200 too."
+    ),
 )
 async def health() -> HealthResponse:
     stats = store.stats()

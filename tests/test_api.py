@@ -45,6 +45,12 @@ def test_health(client):
     assert body["status"] == "ok"
 
 
+def test_health_supports_head(client):
+    resp = client.head("/health")
+    assert resp.status_code == 200
+    assert resp.text == ""
+
+
 def test_docs_available(client):
     assert client.get("/api/docs").status_code == 200
     assert client.get("/api/openapi.json").status_code == 200
