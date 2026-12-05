@@ -75,6 +75,18 @@ A live instance is running at **https://cover-hosting.onrender.com**.
 
 No Docker, no paid features. The service reads the `PORT` environment variable provided by Render automatically.
 
+### Keep it awake (optional)
+
+Free Render services sleep after 15 minutes without incoming traffic, and the first request after a cold start takes tens of seconds. A free uptime monitor such as [UptimeRobot](https://uptimerobot.com) pings the service regularly and keeps it awake:
+
+1. Sign up at [uptimerobot.com](https://uptimerobot.com) (the free plan is enough).
+2. Click **New** (Add New Monitor) and put your service's health URL into **URL to monitor**: `https://<your-service>.onrender.com/health`.
+3. Leave everything else untouched — the defaults already fit: **Monitor type: HTTP / website monitoring**, **Monitor interval: 5 minutes**.
+
+That's it. The monitor sends a HEAD request every 5 minutes, and the `/health` endpoint answers both GET and HEAD, so no paid plan is needed on UptimeRobot's side either.
+
+**One caveat: Render's free plan gives 750 instance-hours per month per account.** A single always-on service uses about 744 of them (24 h × 31 days), so one service just barely fits — but if you keep more than one free web service awake on the same account (or run any other free service there), the monthly hours can run out and your free services will stop until the next month. If that happens, either reduce the number of services or let some of them sleep.
+
 ## API examples
 
 Create a session:

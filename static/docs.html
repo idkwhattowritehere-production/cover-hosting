@@ -460,6 +460,31 @@ if __name__ == "__main__":
             </span>
           </li>
         </ul>
+        <h3 class="cr-headline" style="font-size: 24px;">Keep it awake (optional)</h3>
+        <p class="cr-supporting">
+          Free Render services sleep after 15 minutes without incoming traffic, and the first
+          request after a cold start takes tens of seconds. A free uptime monitor such as
+          <a class="cr-link" href="https://uptimerobot.com" target="_blank" rel="noopener">UptimeRobot</a>
+          pings the service regularly and keeps it awake:
+        </p>
+        <ol class="cr-steps-list">
+          <li>Sign up at uptimerobot.com (the free plan is enough).</li>
+          <li>Click <strong>New</strong> (Add New Monitor) and put your service's health URL into <strong>URL to monitor</strong>: <code>https://&lt;your-service&gt;.onrender.com/health</code>.</li>
+          <li>Leave everything else untouched &mdash; the defaults already fit: <strong>Monitor type: HTTP / website monitoring</strong>, <strong>Monitor interval: 5 minutes</strong>.</li>
+        </ol>
+        <p class="cr-supporting">
+          That's it. The monitor sends a HEAD request every 5 minutes, and the <code>/health</code>
+          endpoint answers both GET and HEAD, so no paid plan is needed on UptimeRobot's side either.
+        </p>
+        <div class="m3e-card m3e-card--filled cr-callout">
+          <span class="m3e-icon cr-callout__icon" aria-hidden="true">timer</span>
+          <p class="cr-callout__text">
+            Render's free plan gives <strong>750 instance-hours per month per account</strong>. A single
+            always-on service uses about 744 of them (24 h &times; 31 days), so one service just barely
+            fits &mdash; but if you keep more than one free web service awake on the same account, the
+            monthly hours can run out and your free services will stop until the next month.
+          </p>
+        </div>
         <div class="m3e-card m3e-card--filled cr-callout">
           <span class="m3e-icon cr-callout__icon" aria-hidden="true">memory</span>
           <p class="cr-callout__text">
